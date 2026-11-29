@@ -1,123 +1,131 @@
-                               (", ".join(sorted(unique)) if unique else "None identified"))
-        st.caption("This comparison reports catalogue data only. It does not rank product efficacy or determine which product is universally best.")
-
-elif page=="Skin Progress Tracker":
-    st.title("Your skin journal")
-    st.write("Record your own observations over time. This tool does not diagnose or medically assess your skin.")
-    init_progress_db()
-    with st.form("progress_entry_form"):
-        record_date = st.date_input("Record date", value=datetime.now().date())
-        st.caption("Rate what you observe today: 0 = none / not noticeable, 5 = very noticeable. These are personal tracking scores, not clinical measurements.")
-        cols = st.columns(3)
-        metric_names = ["Blemishes", "Redness", "Oiliness", "Dryness", "Dark spots", "Texture"]
-        ratings = {}
-        for i, metric in enumerate(metric_names):
-            with cols[i % 3]:
-                ratings[metric] = st.slider(metric, 0, 5, 0, key=f"progress_{metric}")
-        routine_notes = st.text_input("Products or routine used (optional)")
-        general_notes = st.text_area("Notes / reactions / changes (optional)")
-        progress_photo = st.file_uploader("Optional progress photo (JPG/PNG)", type=["jpg", "jpeg", "png"], key="progress_photo")
-        save_entry = st.form_submit_button("Save progress record", type="primary")
-    if save_entry:
-        photo_bytes = progress_photo.getvalue() if progress_photo else None
-        if photo_bytes and len(photo_bytes) > 5 * 1024 * 1024:
-            st.error("Photo is larger than 5 MB. Please upload a smaller image.")
-        else:
-            save_progress_record(record_date, ratings, routine_notes, general_notes, photo_bytes)
-            st.success("Progress record saved to the local SQLite database.")
-            st.rerun()
-    records = load_progress_records()
-    if not records.empty:
-        st.subheader("Your progress history")
-        st.dataframe(records.drop(columns=["id"]), use_container_width=True, hide_index=True)
-        chart_data = records.sort_values("record_date").set_index("record_date")[["blemishes", "redness", "oiliness", "dryness", "dark_spots", "texture"]]
-        st.line_chart(chart_data)
-        st.caption("Charts show only the scores you entered. A lower or higher score is not a medical conclusion.")
-        with st.expander("Delete all local progress records"):
-            st.warning("This permanently deletes all progress records stored in this local prototype database.")
-            if st.button("Delete all records", type="secondary"):
-                with sqlite3.connect(DB_PATH) as conn:
-                    conn.execute("DELETE FROM progress")
-                    conn.commit()
-                st.success("Local progress records deleted.")
-                st.rerun()
-    else:
-        st.info("No progress records yet. Add your first entry above.")
-    st.warning("Privacy note: records and optional photos are stored in a local SQLite file beside this Python script. This is suitable only for a local prototype, not a secure multi-user production service. Do not use a shared computer for sensitive records.")
-
-elif page=="JELITA AI Assistant":
-    st.title("Talk skincare with JELITA")
-    st.write("Ask about ingredients, products in the JELITA catalogue, or how to organise a simple routine.")
-    st.info("Product-specific answers are restricted to the catalogue. The assistant is educational and cannot diagnose skin conditions.")
-    if "jelita_chat" not in st.session_state:
-        st.session_state["jelita_chat"] = []
-    for message in st.session_state["jelita_chat"]:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
-    user_question = st.chat_input("Ask JELITA about skincare...")
-    if user_question:
-        st.session_state["jelita_chat"].append({"role": "user", "content": user_question})
-        with st.chat_message("user"):
-            st.markdown(user_question)
-        with st.chat_message("assistant"):
-            if not get_openai_api_key():
-                answer = "The AI assistant needs an OpenAI API key. Set OPENAI_API_KEY as an environment variable or Streamlit secret, then restart the app."
-                st.info(answer)
-            else:
-                try:
-                    with st.spinner("Checking the JELITA catalogue..."):
-                        answer = safe_chat_answer(user_question, st.session_state.get("skin_result"))
-                    st.markdown(answer)
-                except Exception as exc:
-                    answer = f"I couldn't complete that response. Please check your API configuration and try again. Technical detail: {exc}"
-                    st.error(answer)
-        st.session_state["jelita_chat"].append({"role": "assistant", "content": answer})
-    if st.button("Clear chat history"):
-        st.session_state["jelita_chat"] = []
-        st.rerun()
 
 
-elif page=="Sunscreen Reminder":
-    st.title("A little sunscreen reminder")
-    st.write("Set a reminder interval for reapplying sunscreen during outdoor exposure.")
-    st.info("General guidance: reapply sunscreen about every 2 hours when outdoors, and after swimming, sweating heavily or towel-drying. Follow the product label.")
-    interval=st.select_slider("Remind me every",options=[60,90,120,150,180],value=120,format_func=lambda x:f"{x} minutes")
-    label=st.text_input("Reminder label",value="Time to reapply sunscreen!")
-    if st.button("Enable browser reminder",type="primary"):
-        components.html(f"""
-        <div style="font-family:Arial,sans-serif;padding:12px;border-radius:12px;background:#eef4ec;color:#263b2e">
-          <b>☀️ Sunscreen reminder is being set</b>
-          <p id="status">Requesting browser notification permission…</p>
-          <p style="font-size:12px">Keep this website tab open for reminders. Your browser may block notifications if permission is denied.</p>
-        </div>
-        <script>
-        const status=document.getElementById('status');
-        const msg={json.dumps(label)};
-        const mins={int(interval)};
-        if (!('Notification' in window)) {{
-          status.textContent='This browser does not support web notifications. Keep this tab open and use the on-screen reminder instead.';
-        }} else {{
-          Notification.requestPermission().then(permission => {{
-            if(permission==='granted') {{
-              status.textContent='Enabled: reminder every '+mins+' minutes while this page stays open.';
-              setTimeout(() => new Notification('JELITA',{{body:msg}}), mins*60000);
-              setInterval(() => new Notification('JELITA',{{body:msg}}), mins*60000);
-            }} else {{
-              status.textContent='Notifications were not allowed. Enable notifications in your browser settings.';
-            }}
-          }});
-        }}
-        </script>
-        """,height=150)
-    st.caption("Prototype limitation: browser reminders work only while this page is open and the browser allows notifications. Reliable reminders when the website is closed require a deployed PWA with push notifications and a backend service.")
-    st.subheader("Sunscreen basics")
-    st.write("- Apply enough sunscreen evenly to exposed skin.")
-    st.write("- Reapply approximately every 2 hours outdoors.")
-    st.write("- Reapply after swimming, heavy sweating or towel-drying.")
-    st.write("- Use shade, clothing and a hat as additional sun protection.")
 
-st.sidebar.divider()
-st.sidebar.caption("JELITA · Your Skin, Your Glow")
+
+
+
+
+
+# JELITA — Malaysian local skincare discovery website
+# Run: pip install streamlit pandas
+#      streamlit run jelita_website.py
+
+import base64
+import io
+import json
+import os
+import re
+import sqlite3
+from datetime import datetime, time
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+import streamlit.components.v1 as components
+
+st.set_page_config(
+    page_title="JELITA | Malaysian Skincare Finder",
+    page_icon="🌿",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+PRODUCTS = [
+  {
+    "brand": "Tatagaltier",
+    "product": "Cella Grail Cleansing Gel",
+    "category": "Facial Cleansers",
+    "ingredients": "Aqua, Sodium PEG-7 Olive Oil Carboxylate, Glycerin, Sodium Lauroyl Methyl Isethionate, Decyl Glucoside, Centella Asiatica Extract, Calendula Officinalis Flower Extract, Cocamidopropyl Betaine, Sodium Methyl Oleoyl Taurate, Squalane (Olive), Opuntia Ficus Indica (Prickly Pear) Stem Extract, Lauryl Glucoside, Coco-Glucoside, Urea, Saccharide Isomerate, Cynanchum Atratum Extract, Chamomilla Recutita (Matricaria) Flower Extract, Phenoxyethanol, Vaccinium Macrocarpon (Cranberry) Extract, Ganoderma Lucidum (Reishi Mushroom) Extract, Citric Acid, Prunus Persica (Peach) Kernel Oil, Sodium Hyaluronate, Idebenone, Hydrolyzed Royal Jelly Protein, Ceramide NP, Ethylhexylglycerin, Hydrogenated Lecithin, Sodium Benzoate, Sucrose Stearate, Polyglyceryl-10 Stearate, Potassium Sorbate.",
+    "skin_type": "Dry skin Normal skin Combination skin Sensitive skin, if the formula is tolerated"
+  },
+  {
+    "brand": "Tatagaltier",
+    "product": "Cherpaire Cleansing Balm",
+    "category": "Facial Cleansers",
+    "ingredients": "Triethylhexanoin, Ethylhexyl Palmitate, PEG-20 Glyceryl Triisostearate, Squalane (Olive), Prunus Avium (Sweet Cherry) Seed Oil, Calendula Officinalis Flower Oil, Copernicia Cerifera (Carnauba) Wax, Simmondsia Chinensis (Jojoba) Seed Oil, Hydroxydecyl Ubiquinone (Idebenone), Honey Extract, Tocopheryl Acetate, Lactobacillus/Pumpkin Fruit Ferment Filtrate, Papain.",
+    "skin_type": "Normal skin Dry skin Combination skin Oily skin, as a first cleanser if it rinses cleanly"
+  },
+  {
+    "brand": "Tatagaltier",
+    "product": "Peach Plump Hydrating Toner",
+    "category": "Toner & essences",
+    "ingredients": "Aqua, Centella Asiatica Extract, Prunus Cerasus (Cherry) Fruit Extract, Prunus Persica (Peach) Fruit Extract, Panthenol (Provitamin B5), Gluconobacter/Honey Ferment Filtrate, Lactobionic Acid, Hydrolyzed Rhodophycea (Red Algae) Extract, Beta Glucan, Phenoxyethanol, Hydrolyzed Royal Jelly Protein, Sodium Hyaluronate (1.0-1.5 MDa), Hyaluronic Acid (1.0-1.5 MDa), Hydroxypropyltrimonium Hyaluronate, Sodium Hyaluronate Crosspolymer, Sodium Acetylated Hyaluronate, Hydrolyzed Sodium Hyaluronate, Hydrolyzed Hyaluronic Acid, Hyaluronic Acid (0.5-0.7 MDa), Ethylhexylglycerin.",
+    "skin_type": "The brand positions it as a lightweight hydrating toner, making it a potential option for normal, dry, and combination skin. Oily and dehydrated skin may also benefit if the texture is lightweight.",
+    "ingredient_source": "https://www.watsons.com.my/tatagaltier-peach-plump-hydrating-toner-100ml/p/BP_1021303",
+    "ingredient_source_note": "Full INCI listed by Watsons Malaysia"
+  },
+  {
+    "brand": "Tatagaltier",
+    "product": "Bulaney Treatment Essence",
+    "category": "Toner & essences",
+    "ingredients": "Aqua, Centella Asiatica Leaf Extract, Galactomyces Ferment Filtrate, Glycerin, Niacinamide, Allantoin, Phenoxyethanol, Xanthan Gum, Sodium Hyaluronate, Hydrolyzed Royal Jelly Protein, Ethylhexylglycerin.",
+    "skin_type": "Oily skin Combination skin Normal skin Acne-prone skin Dehydrated skin"
+  },
+  {
+    "brand": "Tatagaltier",
+    "product": "Honey Milky Treatment Essence",
+    "category": "Toner & essences",
+    "ingredients": "Aqua, Niacinamide, Caprylic/Capric Triglyceride, Glycerin, Hydroxyethyl Acrylate/Sodium Acryloyldimethyl Taurate Copolymer, Galactomyces Ferment Filtrate, Squalane (Olive), Centella Asiatica Extract, Phenoxyethanol, Oryza Sativa (Rice Milk) Extract, Mel (Honey) Extract, Beta Glucan, Panicum Miliaceum (Millet) Seed Extract, Hydrolyzed Wheat Protein, Ethylhexylglycerin, Hydroxydecyl Ubiquinone (Idebenone), Lactobacillus Ferment, Copper Tripeptide-1, Ceramide EOP, Ceramide NS, Ceramide NP, Ceramide AS, Ceramide AP, Hydrogenated Lecithin, Cholesterol, Glyceryl Stearate, 2,3-Butanediol, Sodium Benzoate, Potassium Sorbate.",
+    "skin_type": "Normal skin Dry skin Combination skin Dehydrated skin Sensitive skin, if tolerated"
+  },
+  {
+    "brand": "Tatagaltier",
+    "product": "Celaney Fortifying Serum",
+    "category": "Serums & ampoules",
+    "ingredients": "Aqua, Glycerin, Centella Asiatica Extract, Calendula Officinalis Flower Extract, Gluconobacter/Honey Ferment Filtrate, Chamomilla Recutita (Matricaria) Flower Extract, Tranexamic Acid, Ganoderma Lucidum (Reishi Mushroom) Extract, Cynanchum Atratum Extract, Alpha-Arbutin, Allantoin, Phenoxyethanol, Bisabolol, Sodium Polyacrylate Starch, Sodium Hyaluronate, Bis(Tripeptide-1) Copper Acetate, Ethylhexylglycerin, Ceramide EOP, Ceramide NS, Ceramide NP, Ceramide AS, Ceramide AP, Hydrogenated Lecithin, Cholesterol, Glyceryl Stearate, 2,3-Butanediol.",
+    "skin_type": "Oily Combination Normal Dry Acne – prone Sensitive"
+  },
+  {
+    "brand": "Tatagaltier",
+    "product": "Beca Peptide Hydrating Ampoule",
+    "category": "Serums & ampoules",
+    "ingredients": "Aqua, Panthenol, Artemisia Vulgaris (Mugwort) Extract, Potassium Azeloyl Diglycinate, Beta Glucan, Phenoxyethanol, Sodium DNA (Extracted from Blueberries, Raspberries, Cranberries), Fructan, Glucose, Fructose, Centella Asiatica Leaf Vesicles, Sucrose, Sodium Hyaluronate (1.0–1.5 MDa), Hyaluronic Acid (1.0–1.5 MDa), Ceramide NP, Copper Tripeptide-1, Hydroxypropyltrimonium Hyaluronate, Sodium Hyaluronate Crosspolymer, Sodium Acetylated Hyaluronate, Hydrolyzed Sodium Hyaluronate, Hydrolyzed Hyaluronic Acid, Sodium Citrate, Potassium Citrate, Hyaluronic Acid (0.5–0.7 MDa), Citric Acid, Ethylhexylglycerin.",
+    "skin_type": "Oily Combination Normal Dry Dehydrated Acne – prone Sensitive"
+  },
+  {
+    "brand": "Tatagaltier",
+    "product": "Bertine Moisturising Gel Cream",
+    "category": "Moisturisers",
+    "ingredients": "Aqua, Squalane (Olive), Glycerin, Galactomyces Ferment Filtrate, Centella Asiatica Leaf Extract, Cynanchum Atratum Extract, Vitis Vinifera (Grape) Seed Oil, Sodium Acrylates/Beheneth-25 Methacrylate Crosspolymer, Allantoin, Prunus Avium (Sweet Cherry) Seed Oil, Phenoxyethanol, Hydrogenated Polydecene, Hydroxydecyl Ubiquinone (Idebenone), Sodium Polyacrylate Starch, Lauryl Glucoside, Ethylhexylglycerin, Sodium Hyaluronate, Hydrolyzed Royal Jelly Protein, Ceramide EOP, Ceramide NS, Ceramide NP, Ceramide AS, Ceramide AP, Beta-Glucan, Hydrogenated Lecithin, Cholesterol, Glyceryl Stearate, 2,3-Butanediol.",
+    "skin_type": "Normal skin Dry skin Combination skin Dehydrated skin Sensitive skin, if tolerated"
+  },
+  {
+    "brand": "Tatagaltier",
+    "product": "Sunny Seamless Sun Shield",
+    "category": "Sunscreen",
+    "ingredients": "Aqua, Zinc Oxide, C12-15 Alkyl Benzoate, Caprylic/Capric Triglyceride, Glycerin, Phenylbenzimidazole Sulfonic Acid, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Diethylhexyl Butamido Triazone, Sodium Polyacryloyldimethyl Taurate, Centella Asiatica Leaf Extract, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Titanium Dioxide, Triethanolamine, Phenoxyethanol, Hydrogenated Polydecene, Hydroxydecyl Ubiquinone (Idebenone), Trideceth-10, Beta-Glucan, Honey Extract, Ethylhexylglycerin, Citric Acid, Ceramide EOP, Ceramide NS, Ceramide NP, Ceramide AS, Ceramide AP, Hydrogenated Lecithin, Cholesterol, Glyceryl Stearate, 2,3-Butanediol.",
+    "skin_type": "Normal skin Combination skin Dry skin Oily skin, depending on how the finish feels Sensitive skin, if tolerated"
+  },
+  {
+    "brand": "Tatagaltier",
+    "product": "Copiney Peptide Collagen Mask",
+    "category": "Masks & other",
+    "ingredients": "Water, Hydrolyzed Collagen, Glycerin, Ceratonia Siliqua (Carob) Gum, Panthenol (Vitamin B5), Hydrolyzed Hyaluronic Acid, Honey Extract, Beta-Glucan, Copper Tripeptide-1, Camellia Sinensis Leaf Extract, Lactococcus Ferment Extract, Butylene Glycol, Pentylene Glycol, Macadamia Ternifolia Seed Oil, Chondrus Crispus, Collagen, Xanthan Gum, Sodium Hyaluronate, Coix Lacryma-Jobi Seed Extract, 1,2-Hexanediol, Glycine, Glutamine, Methionine, Disodium EDTA, Adenosine, Ethylhexylglycerin, Oryza Sativa (Rice) Extract.",
+    "skin_type": "Oily Combination Normal Dry Dehydrated Acne – prone Sensitive"
+  },
+  {
+    "brand": "Nuuha",
+    "product": "Mugwort Hydra Bright Gentle Daily Foam Cleanser",
+    "category": "Cleansers",
+    "ingredients": "Water, Glycerin, Sodium Cocoyl Glycinate, Sodium Lauroyl Glutamate, Betaine, Lauryl Betaine, Butylene Glycol, Propanediol, Camellia Sinensis Leaf Powder, Polyquaternium-39, Allantoin, Pentylene Glycol, Pinus Sylvestris Leaf Extract, Ethylhexylglycerin, Camellia Sinensis Leaf Extract, Caprylyl Glycol, Illicium Verum (Anise) Fruit Extract, 1,2-Hexanediol, Melia Azadirachta Leaf Extract, Disodium EDTA, Hydroxypropyl Starch Phosphate, Sodium Benzoate, Artemisia Princeps Leaf Extract (Mugwort), Glycyrrhiza Glabra (Licorice) Root Extract, Melia Azadirachta Flower Extract, Centella Asiatica Extract, Streptococcus Thermophilus Ferment, Bifida Ferment Lysate, Lactobacillus Ferment Lysate, Brassica Oleracea Capitata (Cabbage) Leaf Extract, Brassica Oleracea Italica (Broccoli) Extract, Solanum Lycopersicum (Tomato) Fruit Extract, Sodium Hyaluronate, Hydrogenated Lecithin, Beta-Glucan, Hydroxypropyltrimonium Hyaluronate, Ceramide NP, Sodium Acetylated Hyaluronate, Hydrolyzed Hyaluronic Acid, Hyaluronic Acid, Sodium Hyaluronate Crosspolymer, Hydrolyzed Sodium Hyaluronate, Potassium Hyaluronate.",
+    "skin_type": "Oily Combination Normal Dry Acne – prone Sensitive"
+  },
+  {
+    "brand": "Nuuha",
+    "product": "Mulberry Hydra Bright Pro Cleansing Balm",
+    "category": "Cleansers",
+    "ingredients": "Cetyl Ethylhexanoate, Isopropyl Myristate, PEG-20 Glyceryl Triisostearate, Synthetic Wax, PEG-10 Isostearate, 1,2-Hexanediol, Morus Nigra (Mulberry) Fruit Extract, Glycyrrhiza Glabra (Licorice) Root Extract, Panthenol, Soluble Collagen, Ceramide NP, Sodium Hyaluronate, Hydroxypropyltrimonium Hyaluronate, Sodium Acetylated Hyaluronate, Hydrolyzed Hyaluronic Acid, Hyaluronic Acid, Sodium Hyaluronate Crosspolymer, Hydrolyzed Sodium Hyaluronate, Potassium Hyaluronate, Glycerin, Butylene Glycol, Ethylhexylglycerin, Water.",
+    "skin_type": "Oily Combination Normal Dry Acne – prone Sensitive"
+  },
+  {
+    "brand": "Nuuha",
+    "product": "6% AHA BHA Gentle Pore & Acne Care Toner",
+    "category": "Toners",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Oily skin Combination skin Acne-prone skin Normal skin"
+  },
+  {
+    "brand": "Nuuha",
     "product": "12% AHA BHA Intensive Pore & Acne Control Toner",
     "category": "Toners",
     "ingredients": "Not provided in the catalogue",
@@ -217,7 +225,8 @@ st.sidebar.caption("JELITA · Your Skin, Your Glow")
   {
     "brand": "Ruruberry",
     "product": "10% Niacinamide + Zinc",
-    "category": "Serums & boosters drops",    "ingredients": "10% Niacinamide and 1% Zinc PCA.",
+    "category": "Serums & boosters drops",
+    "ingredients": "10% Niacinamide and 1% Zinc PCA.",
     "skin_type": "Oily or combination skin Acne-prone or congested skin Skin with excess shine or uneven tone"
   },
   {
@@ -317,7 +326,7 @@ st.sidebar.caption("JELITA · Your Skin, Your Glow")
     "category": "Moisturisers and facial oils",
     "ingredients": "100% Squalane",
     "skin_type": "Dry or dehydrated skin Normal skin Combination skin needing extra moisture"
-        },
+  },
   {
     "brand": "Ruruberry",
     "product": "Dark Circle Corrector Gel",
@@ -698,282 +707,302 @@ st.sidebar.caption("JELITA · Your Skin, Your Glow")
     "skin_type": "Not specified in the catalogue"
   },
   {
+    "brand": "Pure Beauty",
+    "product": "Peachy Glow Cleansing Foam",
+    "category": "PINK by Pure Beauty",
+    "ingredients": "Peach Water and Niacinamide are highlighted in the Peachy Glow range",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Peachy Glow Glowy Pad",
+    "category": "PINK by Pure Beauty",
+    "ingredients": "Peach Water and Niacinamide are highlighted in the range",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Brighten Up Sun Lotion SPF50 PA++++",
+    "category": "Sunscreens and sun products",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Brighten Up Niacin-Gluta Sun Protection Lotion SPF50",
+    "category": "Sunscreens and sun products",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Cooling Sun Cushion SPF50+ PA++++",
+    "category": "Sunscreens and sun products",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Pink by Pure Beauty Sunscreen / Sun Protection products",
+    "category": "Sunscreens and sun products",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Pomegranate Hydro Glow Makeup Remover Wipes",
+    "category": "Cleansing and makeup-removal products",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Mask to Cleanser",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Peeling Solution",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Cleansing Oil",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Pure Beauty",
+    "product": "Cleansing Balm",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Ainaa Beauty",
+    "product": "AINAA Cleanser",
+    "category": "Cleanser",
+    "ingredients": "Aqua, Poloxamer 184, Acrylates Copolymer, Trehalose, Sodium Lauroyl Methyl Isethionate, Cocamidopropyl Betaine, Sodium Methyl Oleoyl Taurate, Coco-Glucoside, Lauryl Glucoside, PEG-40 Hydrogenated Castor Oil, Trideceth-9, Parfum, Phenoxyethanol, Triethanolamine, Avena Strigosa Seed Extract, Lecithin, PEG-12 Dimethicone, Ethylhexylglycerin.",
+    "skin_type": "Not specified in the catalogue",
+    "ingredient_source": "https://ainaabeauty.my/products/ainaa-cleanser",
+    "ingredient_source_note": "Full INCI listed by Ainaa Beauty official store"
+  },
+  {
+    "brand": "Ainaa Beauty",
+    "product": "AINAA Cleansing Balm",
+    "category": "Cleanser",
+    "ingredients": "Ethylhexyl Palmitate, PEG-20 Glyceryl Triisostearate, Isononyl Isononanoate, Synthetic Wax, Ethylene/Propylene Copolymer, Parfum, Phenoxyethanol, Bisabolol, Tocopheryl Acetate, Ethylhexylglycerin, Persea Gratissima (Avocado) Oil, Macadamia Ternifolia Seed Oil, Helianthus Annuus (Sunflower) Seed Oil, Rosa Moschata Seed Oil, Rosmarinus Officinalis (Rosemary) Leaf Extract.",
+    "skin_type": "Not specified in the catalogue",
+    "ingredient_source": "https://ainaabeauty.my/ms/products/ainaa-cleansing-balm",
+    "ingredient_source_note": "Full INCI listed by Ainaa Beauty official store"
+  },
+  {
+    "brand": "Ainaa Beauty",
+    "product": "AINAA Scrub Mask",
+    "category": "Scrub",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Ainaa Beauty",
+    "product": "AINAA Serum",
+    "category": "Serum",
+    "ingredients": "Chamomile Extract 0.5%, Cucumber Extract 0.5%, Allantoin 0.2%, Aloe Vera 0.5%, Silanediol Salicylate 1.6%, Glycerin 3%, Propanediol 2%, Sodium Hyaluronate 0.2%, Niacinamide 3%, Acetyl Glucosamine 2%, Licorice Root Extract 0.5%.",
+    "skin_type": "Acne-prone or breakout-prone skin Dehydrated skin Skin concerned with post-breakout marks or uneven tone",
+    "ingredient_source": "https://ainaabeauty.my/products/ainaa-serum-17ml",
+    "ingredient_source_note": "Brand-published active ingredient percentages; not full INCI"
+  },
+  {
+    "brand": "Ainaa Beauty",
+    "product": "AINAA Moisturizer / Avocado Hydra Booster Moisturizer",
+    "category": "Moisturisers",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Ainaa Beauty",
+    "product": "AINAA Sunscreen",
+    "category": "Sunscreen",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
     "brand": "Cosmoderm",
-    "product": "Vitamin E Cream",
+    "product": "Niacinamide Salicylic Acid Soothing Cream Cleanser",
+    "category": "Cleansers",
+    "ingredients": "Niacinamide and Salicylic Acid",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Natural Glow & Revive Facial Cleanser",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Natural Balance & Treat Facial Cleanser",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Natural Hydrate & Nourish Facial Cleanser",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Vitamin E Creamy Foam Cleanser",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Glow-C Brightening Cleansing Foam",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Glow-C Detox Cleansing Gel",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Tea Tree Oil AcneCare cleanser",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Micellar Gel 4-in-1 Soothe & Hydrate",
+    "category": "Not specified",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Micellar makeup remover products",
+    "category": "Makeup removers",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Glow-C Radiance Toning Essence 500mg",
+    "category": "Toners and toner pads",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Rose Water Toner products",
+    "category": "Toners and toner pads",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "GlowRevive BioPeel+ Clear Pad",
+    "category": "Toners and toner pads",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "PoreFix Repair BioPeel+ Clear Pad",
+    "category": "Toners and toner pads",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Niacinamide Toner Pads",
+    "category": "Toners and toner pads",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Niacinamide Salicylic Acid 28 Days Boosting Serum",
+    "category": "Serums",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Niacinamide Hydra Bright Serum",
+    "category": "Serums",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Hyaluronic Acid Essential Hydrating Serum",
+    "category": "Serums",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Glow-C Super Boosting Serum 10% (Vitamin C + ActivCare)",
+    "category": "Serums",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Luminous A Reverse Aging Elixir",
+    "category": "Serums",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Luminous A Dark Spot Corrector Emulsion",
+    "category": "Serums",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Tea Tree Oil AcneCare Gel Serum Moisturiser",
+    "category": "Serums",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Niacinamide Salicylic Acid ZeroBumps Gel Serum Moisturiser",
+    "category": "Serums",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Hyaluronic Acid FrostRenew Gel Serum Moisturiser",
+    "category": "Serums",
+    "ingredients": "Not provided in the catalogue",
+    "skin_type": "Not specified in the catalogue"
+  },
+  {
+    "brand": "Cosmoderm",
+    "product": "Niacinamide Salicylic Acid Balancing Gel-Cream Moisturiser",
     "category": "Moisturisers and creams",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Cosmoderm",
-    "product": "Glow-C Radiance Day Cream SPF 50 PA++++",
-    "category": "Moisturisers and creams",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Cosmoderm",
-    "product": "Glow-C Radiance Night Cream",
-    "category": "Moisturisers and creams",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Cosmoderm",
-    "product": "Tea Tree Oil AcneCare Spot Gel",
-    "category": "Treatments",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Cosmoderm",
-    "product": "Tea Tree Oil AcneCare Pimple Patch",
-    "category": "Treatments",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Cosmoderm",
-    "product": "Tea Tree Oil AcneCare Clay Mask",
-    "category": "Treatments",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Cosmoderm",
-    "product": "Niacinamide Salicylic Acid ZeroBumps Body Lotion",
-    "category": "Body care",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Cosmoderm",
-    "product": "Niacinamide Salicylic Acid ZeroBumps Body Wash",
-    "category": "Body care",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Cosmoderm",
-    "product": "UV Protection Sunscreen SPF 50 PA++++",
-    "category": "Sunscreens",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Cosmoderm",
-    "product": "Glow-C Radiance Sunscreen SPF 50 PA++++",
-    "category": "Sunscreens",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Oil Control Cleanser",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Deep Exfoliating Cleanser",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Brightening Cleanser",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Dermasafe Gentle Care Cleanser",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Dermasafe Sensitive Care Cleanser",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Acne Expert Cleanser",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Acne Expert Oil Control Cleanser",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Naturals Aloe Vera Cleanser",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Naturals Tea Tree Cleanser",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert 2-in-1 Cleanser & Toner",
-    "category": "Cleansers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Oil Control Toner",
-    "category": "Toners",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Brightening Toner",
-    "category": "Toners",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Dermasafe Gentle Care Toner",
-    "category": "Toners",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Acne Expert Toner",
-    "category": "Toners",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Naturals Aloe Vera Toner",
-    "category": "Toners",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Niacinamide Serum",
-    "category": "Serums",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Vitamin C Serum",
-    "category": "Serums",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Acne Expert Serum",
-    "category": "Serums",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Dermasafe Sensitive Care Serum",
-    "category": "Serums",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Naturals Tea Tree Serum",
-    "category": "Serums",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Day Cream SPF 24",
-    "category": "Moisturisers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Night Cream",
-    "category": "Moisturisers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Dermasafe Gentle Care Moisturiser",
-    "category": "Moisturisers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Dermasafe Sensitive Care Moisturiser",
-    "category": "Moisturisers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Acne Expert Moisturiser",
-    "category": "Moisturisers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Naturals Aloe Vera Moisturiser",
-    "category": "Moisturisers",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi White Expert Sunscreen SPF 50 PA++++",
-    "category": "Sunscreens",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Dermasafe Sunscreen SPF 50 PA++++",
-    "category": "Sunscreens",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Acne Expert Sunscreen SPF 50 PA++++",
-    "category": "Sunscreens",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Safi",
-    "product": "Safi Naturals Sunscreen SPF 50 PA++++",
-    "category": "Sunscreens",
     "ingredients": "Not provided in the catalogue",
     "skin_type": "Not specified in the catalogue"
   },
@@ -1376,6 +1405,7 @@ st.sidebar.caption("JELITA · Your Skin, Your Glow")
     "ingredients": "Retinol is highlighted",
     "skin_type": "Not specified in the catalogue"
   },
+  {
     "brand": "Safi",
     "product": "Glycolic Glow Foam Cleanser",
     "category": "SAFI Acne Solutions",
@@ -1672,7 +1702,7 @@ st.sidebar.caption("JELITA · Your Skin, Your Glow")
     "ingredients": "Ethylhexyl Palmitate, Cetyl Ethylhexanoate, Sorbeth-30 Tetraoleate, Synthetic Wax, Mangifera Indica (Mango) Seed Butter, Ethylhexylglycerin, Caprylyl Glycol, Tocopherol, Helianthus Annuus (Sunflower) Seed Oil, 1,10-Decanediol, Oryza Sativa (Rice) Extract, Oryza Sativa (Rice) Bran Extract, Butylene Glycol, 1,2-Hexanediol, Water.",
     "skin_type": "Makeup or sunscreen wearers Exact skin-type guidance not verified",
     "ingredient_source": "https://chuck-s.co/products/off-duty-rice-cleansing-balm",
-    "ingredient_source_note": "Full INCI listed by Chuck’s official store"
+    "ingredient_source_note": "Full INCI listed by Chuck\u2019s official store"
   },
   {
     "brand": "Chuck's",
@@ -1681,7 +1711,7 @@ st.sidebar.caption("JELITA · Your Skin, Your Glow")
     "ingredients": "Water, Glycerin, Butylene Glycol, PEG-7 Glyceryl Cocoate, Avena Sativa (Oat) Kernel Extract, Coco-Glucoside, Caprylyl/Capryl Glucoside, Xanthan Gum, Dipropylene Glycol, Hydroxyacetophenone, Caprylyl Glycol, Allantoin, 1,2-Hexanediol, Polyglyceryl-10 Laurate, Citric Acid, Polyglyceryl-10 Myristate, Ethylhexylglycerin, Lactobacillus Ferment Lysate, Houttuynia Cordata Extract, Artemisia Capillaris Flower Extract, Cornus Officinalis Fruit Extract, Prunella Vulgaris Extract, Taraxacum Officinale (Dandelion) Leaf Extract, Centaurea Cyanus Flower Extract, Borago Officinalis Extract, Lavandula Angustifolia (Lavender) Flower Extract, Chamomilla Recutita (Matricaria) Flower Extract, Salvia Sclarea (Clary) Extract, Hyacinthus Orientalis (Hyacinth) Extract, Panthenol, Betaine, Tocopherol, Helianthus Annuus (Sunflower) Seed Oil, Dipotassium Glycyrrhizate, Potassium Hyaluronate, Sodium Hyaluronate, Hydrolyzed Hyaluronic Acid, Hyaluronic Acid, Sodium Hyaluronate Crosspolymer, Hydroxypropyltrimonium Hyaluronate, Sodium Acetylated Hyaluronate, Hydrolyzed Sodium Hyaluronate.",
     "skin_type": "Sensitive or dry skin",
     "ingredient_source": "https://chuck-s.co/products/v2-thank-you-gentle-oat-cleanser",
-    "ingredient_source_note": "Full INCI listed by Chuck’s official store"
+    "ingredient_source_note": "Full INCI listed by Chuck\u2019s official store"
   },
   {
     "brand": "Chuck's",
@@ -1725,6 +1755,7 @@ st.sidebar.caption("JELITA · Your Skin, Your Glow")
     "ingredients": "Not provided in the catalogue",
     "skin_type": "Not specified in the catalogue"
   },
+  {
     "brand": "Lumi Skincare",
     "product": "Peony Dewy Brightening Essence",
     "category": "Toners & essences",
@@ -1934,65 +1965,6 @@ st.sidebar.caption("JELITA · Your Skin, Your Glow")
     "ingredients": "Salicylic acid is the highlighted pore-clearing ingredient; the product is described as a wash-off clay mask.",
     "skin_type": "Oily skin Combination skin Congested or blackhead-prone skin Acne-prone skin that tolerates salicylic acid"
   }
-]    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Dehydrated skin Skin needing a plumping hydration step"
-  },
-  {
-    "brand": "Yellow Skincare",
-    "product": "OTMS",
-    "category": "Not specified",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Not specified in the catalogue"
-  },
-  {
-    "brand": "Alluskin",
-    "product": "Purifying Cleanser",
-    "category": "Not specified",
-    "ingredients": "Highlighted ingredients include 5% glycolic acid, allantoin and witch hazel. Glycolic acid exfoliates; allantoin and witch hazel are included for soothing and skin-conditioning purposes.",
-    "skin_type": "Oily or combination skin Dull or rough-textured skin Acne-prone skin that tolerates exfoliating acids Dry or sensitive skin only if it tolerates glycolic acid; start cautiously"
-  },
-  {
-    "brand": "Alluskin",
-    "product": "Prebiotic Glycolic Acid Cleanser",
-    "category": "Not specified",
-    "ingredients": "Glycolic acid is the highlighted exfoliating ingredient",
-    "skin_type": "Oily or combination skin Dull or uneven-textured skin Acne-prone skin that tolerates exfoliating acids Sensitive skin: patch-test first, especially if using other exfoliants"
-  },
-  {
-    "brand": "Alluskin",
-    "product": "Hydrating Toner",
-    "category": "Not specified",
-    "ingredients": "Highlighted ingredients include rose damask water (Rosa damascena flower water) and allantoin, positioned for hydration and soothing.",
-    "skin_type": "Dry skin Dehydrated skin Sensitive skin Normal or combination skin needing hydration"
-  },
-  {
-    "brand": "Alluskin",
-    "product": "Lightbulb Serum",
-    "category": "Not specified",
-    "ingredients": "Highlighted ingredients include arbutin, glutathione, vitamin C and rosemary, marketed for brightening, soothing, hydration and the appearance of dark spots. The exact vitamin C form.",
-    "skin_type": "Dull skin Skin with the appearance of dark spots or post-acne marks Normal, combination or oily skin Dry skin, if paired with a moisturizer"
-  },
-  {
-    "brand": "Alluskin",
-    "product": "Barrier Cream",
-    "category": "Not specified",
-    "ingredients": "Highlighted ingredients include jojoba oil, niacinamide, ceramide and vitamin E, positioned to moisturize and support the skin barrier. The exact ceramide type.",
-    "skin_type": "Dry skin Dehydrated skin Sensitive or barrier-impaired skin Normal or combination skin, depending on how rich it feels"
-  },
-  {
-    "brand": "Alluskin",
-    "product": "Barrier Sun Shield SPF40 PA++++",
-    "category": "Not specified",
-    "ingredients": "Not provided in the catalogue",
-    "skin_type": "Normal skin Combination skin Oily skin, if the finish feels comfortable Dry skin, with moisturizer underneath if needed"
-  },
-  {
-    "brand": "Alluskin",
-    "product": "Porefining Salicylic Acid Clay Mask",
-    "category": "Not specified",
-    "ingredients": "Salicylic acid is the highlighted pore-clearing ingredient; the product is described as a wash-off clay mask.",
-    "skin_type": "Oily skin Combination skin Congested or blackhead-prone skin Acne-prone skin that tolerates salicylic acid"
-  }
 ]
 
 
@@ -2071,6 +2043,19 @@ PRICE_DATA = {
     ("safi", "youth gold treatment night cream"): {"price": 32.09, "source": "Watsons Malaysia · 45 g", "url": "https://www.watsons.com.my/all-brands/list/170013/safi"},
 }
 PRICE_CHECKED = "29 Nov 2026"
+
+# Brand-published ingredient highlights where a complete INCI list was not available.
+# These summaries are not substitutes for the full ingredient declaration.
+KEY_INGREDIENTS = {
+    ("the raw", "rough & bumpy ceramides cleanser"): "Minimal salicylic acid, five essential ceramides, fatty acids, cholesterol, niacinamide, hyaluronic acid and vitamin B5.",
+    ("the raw", "dry & bumpy ceramides cleanser"): "Gluconolactone (PHA), bromelain, PENTAVITIN®, 12 essential ceramides, prebiotics and probiotics.",
+    ("the raw", "daily ceramides gel moisturiser"): "Panthenol, glycerin, seven types of ceramides, fatty acids and natural moisturising factors (NMFs).",
+    ("the raw", "daily ceramides cream moisturiser"): "Natural moisturising factors (NMFs), hyaluronic acids, squalane, jojoba oil, shea butter and seven ceramides.",
+}
+
+
+st.markdown("""
+<style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
 :root{--rose:#c77f94;--rose-dark:#98566c;--blush:#f7e8ec;--ivory:#fffaf7;--ink:#45343a;--muted:#82747a;--line:#efe3e4;--sage:#e9eee8;}
 html,body,[class*="css"]{font-family:'DM Sans',sans-serif;color:var(--ink)}
@@ -2471,7 +2456,7 @@ elif page=="Product Directory":
     categories=["All categories"]+sorted(df.category.unique().tolist())
     category=c.selectbox("Product category",categories)
     d,e=st.columns(2)
-        skin_filter=d.selectbox("Skin type guidance",["Any"]+["Oily","Dry","Combination","Normal","Sensitive","Acne"])
+    skin_filter=d.selectbox("Skin type guidance",["Any"]+["Oily","Dry","Combination","Normal","Sensitive","Acne"])
     ingredient_filter=e.text_input("Filter by ingredient")
     price_filter=st.selectbox("Price information",["All products","Price verified only","Price not verified yet"])
     if brand!="All brands": df=df[df.brand==brand]
@@ -2670,7 +2655,8 @@ elif page=="Product Comparison":
     df_compare = product_frame().copy()
     labels = [f"{row['product']} — {row['brand']}" for _, row in df_compare.iterrows()]
     selected_labels = st.multiselect("Select products to compare", labels, max_selections=4)
-            st.info("Select at least two products to start comparing.")
+    if len(selected_labels) < 2:
+        st.info("Select at least two products to start comparing.")
     else:
         selected_products = []
         for label in selected_labels:
@@ -2828,3 +2814,9 @@ elif page=="Sunscreen Reminder":
 
 st.sidebar.divider()
 st.sidebar.caption("JELITA · Your Skin, Your Glow")
+Your file library is full. New files won't be saved to your library, but you can still use them in this chat. To store new files for later, free up space or upgrade your storage.
+
+
+
+
+80%
