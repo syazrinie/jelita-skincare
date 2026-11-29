@@ -2430,28 +2430,32 @@ with image_col:
 
 st.caption("JELITA visual moodboard · illustrative skincare styling")
 st.markdown('<div class="section-kicker">Explore with confidence</div>', unsafe_allow_html=True)
-    m1,m2,m3=st.columns(3)
-    m1.metric("Products in catalogue",len(PRODUCTS))
-    m2.metric("Malaysian brands",len(brands))
-    m3.metric("Ways to explore",9)
+m1,m2,m3=st.columns(3)
+m1.metric("Products in catalogue",len(PRODUCTS))
+m2.metric("Malaysian brands",len(brands))
+m3.metric("Ways to explore",9)
     st.markdown("### Find your way around JELITA")
-    f1,f2,f3=st.columns(3)
-    with f1:
-        st.markdown('<div class="feature-card"><div class="feature-icon">✿</div><h3>Discover local skincare</h3><p>Browse Malaysian brands and explore products by category, skin guidance and ingredient information.</p></div>',unsafe_allow_html=True)
-    with f2:
-        st.markdown('<div class="feature-card"><div class="feature-icon">⌕</div><h3>Understand ingredients</h3><p>Explore common skincare ingredients and find catalogue products that mention them.</p></div>',unsafe_allow_html=True)
-    with f3:
-        st.markdown('<div class="feature-card"><div class="feature-icon">✧</div><h3>Build your routine</h3><p>Use the skin questionnaire and catalogue-based tools to organise a simple AM and PM routine.</p></div>',unsafe_allow_html=True)
-    st.markdown("### Meet the Malaysian brands")
-    st.markdown(" ".join(f'<span class="brand-chip">{b}</span>' for b in brands),unsafe_allow_html=True)
-    st.markdown("### Start exploring")
-    a,b=st.columns(2)
-    with a:
-        st.info("**New to JELITA?** Start with the Product Directory to discover local cleansers, toners, serums, moisturisers and sunscreens.")
-    with b:
-        st.warning("**A note on accuracy:** Prices and complete ingredient lists are shown only when verified data is available. Skin tools provide educational guidance, not medical diagnosis.")
+    f1, f2, f3 = st.columns(3)
 
-elif page=="Product Directory":
+    with f1:
+        st.markdown('<div class="feature-card"><div class="feature-icon">✿</div><h3>Discover local skincare</h3><p>Browse Malaysian brands and explore products by category, skin guidance and ingredient information.</p></div>', unsafe_allow_html=True)
+
+    with f2:
+        st.markdown('<div class="feature-card"><div class="feature-icon">⌕</div><h3>Understand ingredients</h3><p>Explore common skincare ingredients and find catalogue products that mention them.</p></div>', unsafe_allow_html=True)
+
+    with f3:
+        st.markdown('<div class="feature-card"><div class="feature-icon">✧</div><h3>Build your routine</h3><p>Use the skin questionnaire and catalogue-based tools to organise a simple AM and PM routine.</p></div>', unsafe_allow_html=True)
+
+    st.markdown("### Meet the Malaysian brands")
+    st.markdown(" · ".join(f'<span class="brand-chip">{b}</span>' for b in brands), unsafe_allow_html=True)
+    st.markdown("### Start exploring")
+    a, b = st.columns(2)
+
+    with a:
+        st.info("**New to JELITA?** Start with the Product Directory to discover local skincare products.")
+
+    with b:
+        st.warning("**A note on accuracy:** Prices and complete ingredient lists are shown only when verified.")
     st.title("Discover Malaysian skincare")
     st.caption("Explore local brands, compare product information and find options that match your interests.")
     df=product_frame()
