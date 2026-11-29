@@ -2819,7 +2819,7 @@ elif page=="JELITA AI Assistant":
         st.rerun()
 elif page=="Sunscreen Reminder":
     st.title("A little sunscreen reminder")
-            st.image(
+    st.image(
             str(Path(__file__).parent / "assets" / "ChatGPT Image Nov 29, 2026, 06_49_40 PM.jpg"),
             use_container_width=True
         )
