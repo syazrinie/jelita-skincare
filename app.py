@@ -2434,17 +2434,17 @@ m1,m2,m3=st.columns(3)
 m1.metric("Products in catalogue",len(PRODUCTS))
 m2.metric("Malaysian brands",len(brands))
 m3.metric("Ways to explore",9)
-st.markdown("### Find your way around JELITA")
-f1, f2, f3 = st.columns(3)
+        st.markdown("### Find your way around JELITA")
+        f1, f2, f3 = st.columns(3)
 
-with f1:
-        st.markdown('<div class="feature-card"><div class="feature-icon">✿</div><h3>Discover local skincare</h3><p>Browse Malaysian brands and explore products by category, skin guidance and ingredient information.</p></div>', unsafe_allow_html=True)
+        with f1:
+            st.markdown('<div class="feature-card"><div class="feature-icon">✿</div><h3>Discover local skincare</h3><p>Browse Malaysian brands and explore products by category, skin guidance and ingredient information.</p></div>', unsafe_allow_html=True)
 
-    with f2:
-        st.markdown('<div class="feature-card"><div class="feature-icon">⌕</div><h3>Understand ingredients</h3><p>Explore common skincare ingredients and find catalogue products that mention them.</p></div>', unsafe_allow_html=True)
+        with f2:
+            st.markdown('<div class="feature-card"><div class="feature-icon">⌕</div><h3>Understand ingredients</h3><p>Explore common skincare ingredients and find catalogue products that mention them.</p></div>', unsafe_allow_html=True)
 
-    with f3:
-        st.markdown('<div class="feature-card"><div class="feature-icon">✧</div><h3>Build your routine</h3><p>Use the skin questionnaire and catalogue-based tools to organise a simple AM and PM routine.</p></div>', unsafe_allow_html=True)
+        with f3:
+            st.markdown('<div class="feature-card"><div class="feature-icon">✧</div><h3>Build your routine</h3><p>Use the skin questionnaire and catalogue-based tools to organise a simple AM and PM routine.</p></div>', unsafe_allow_html=True)
 
     st.markdown("### Meet the Malaysian brands")
     st.markdown(" · ".join(f'<span class="brand-chip">{b}</span>' for b in brands), unsafe_allow_html=True)
