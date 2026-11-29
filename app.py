@@ -2407,7 +2407,7 @@ page=st.sidebar.radio("Explore",["Home","Product Directory","Ingredient Explorer
 st.sidebar.markdown("<div style='height:1px;background:#ead7dd;margin:1rem 0'></div>", unsafe_allow_html=True)
 st.sidebar.caption(f"{len(PRODUCTS)} catalogue entries · Malaysian brands")
 st.sidebar.caption("A discovery space for local skincare.")
-if page == "Home":
+    if page == "Home":
         brands = sorted(set(p["brand"] for p in PRODUCTS))
 
         hero_col, image_col = st.columns(
