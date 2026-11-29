@@ -2420,10 +2420,16 @@ if page=="Home":
           <span class="hero-note">✦ Made for the Malaysian skincare community</span>
         </div>
         """, unsafe_allow_html=True)
-    with image_col:
-         st.image(str(Path(__file__).parent / "assets" / "ChatGPT Image Nov 29, 2026, 06_49_34 PM.jpg"), use_container_width=True)
-    st.image(str(Path(__file__).parent / "assets" / "ChatGPT Image Nov 29, 2026, 06_49_48 PM.jpg"), use_container_width=True)
-        st.caption("JELITA visual moodboard · illustrative skincare styling")
+           with image_col:
+            st.image(
+                str(Path(__file__).parent / "assets" / "ChatGPT Image Nov 29, 2026, 06_49_34 PM.jpg"),
+                use_container_width=True
+            )
+            st.image(
+                str(Path(__file__).parent / "assets" / "ChatGPT Image Nov 29, 2026, 06_49_48 PM.jpg"),
+                use_container_width=True
+            )
+            st.caption("JELITA visual moodboard · illustrative skincare styling")
     st.markdown('<div class="section-kicker">Explore with confidence</div>', unsafe_allow_html=True)
     m1,m2,m3=st.columns(3)
     m1.metric("Products in catalogue",len(PRODUCTS))
