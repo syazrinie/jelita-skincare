@@ -2771,10 +2771,12 @@ elif page=="JELITA AI Assistant":
     if st.button("Clear chat history"):
         st.session_state["jelita_chat"] = []
         st.rerun()
-
-
 elif page=="Sunscreen Reminder":
     st.title("A little sunscreen reminder")
+            st.image(
+            str(Path(__file__).parent / "assets" / "ChatGPT Image Nov 29, 2026, 06_49_40 PM.jpg"),
+            use_container_width=True
+        )
     st.write("Set a reminder interval for reapplying sunscreen during outdoor exposure.")
     st.info("General guidance: reapply sunscreen about every 2 hours when outdoors, and after swimming, sweating heavily or towel-drying. Follow the product label.")
     interval=st.select_slider("Remind me every",options=[60,90,120,150,180],value=120,format_func=lambda x:f"{x} minutes")
