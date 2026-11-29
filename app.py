@@ -2492,7 +2492,7 @@ if page == "Home":
                 "**A note on accuracy:** Prices and complete ingredient lists are shown only when verified."
             )
 elif page == "Product Directory":
-            st.title("Discover Malaysian skincare")
+    st.title("Discover Malaysian skincare")
     st.caption("Explore local brands, compare product information and find options that match your interests.")
     df=product_frame()
     a,b,c=st.columns(3)
