@@ -1,6 +1,6 @@
 # JELITA — Malaysian local skincare discovery website
 # Run: pip install streamlit pandas
-#      streamlit run app.py
+#      streamlit run jelita_website.py
 
 import base64
 import io
@@ -1931,17 +1931,42 @@ PRODUCTS = [
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
-html, body, [class*="css"] {font-family:'DM Sans',sans-serif;}
-h1,h2,h3 {font-family:'Playfair Display',serif;}
-.stApp {background:#fbf9f6;}
-[data-testid="stSidebar"] {background:#f1eee8;}
-.hero {padding:2.2rem 2.4rem;border-radius:24px;background:linear-gradient(120deg,#e6eee5,#f6eee6);margin-bottom:1rem;}
-.eyebrow {letter-spacing:.16em;text-transform:uppercase;font-size:.72rem;color:#637762;font-weight:700;}
-.hero h1 {font-size:3rem;line-height:1.05;color:#263b2e;margin:.4rem 0;}
-.hero p {font-size:1.02rem;color:#4d5b50;max-width:720px;}
-.pill {display:inline-block;background:#e8eee6;color:#36533d;padding:5px 10px;border-radius:999px;font-size:.78rem;margin:2px;}
-.small-muted {color:#6f756e;font-size:.84rem;}
-div[data-testid="stMetric"] {background:#fff;border:1px solid #e8e4dc;padding:14px;border-radius:15px;}
+:root{--rose:#c77f94;--rose-dark:#98566c;--blush:#f7e8ec;--ivory:#fffaf7;--ink:#45343a;--muted:#82747a;--line:#efe3e4;--sage:#e9eee8;}
+html,body,[class*="css"]{font-family:'DM Sans',sans-serif;color:var(--ink)}
+.stApp{background:linear-gradient(180deg,#fffaf7 0%,#fff 42%,#fffaf7 100%)}
+.block-container{max-width:1440px;padding-top:2rem;padding-bottom:4rem}
+h1,h2,h3{font-family:'Playfair Display',serif!important;color:var(--ink)!important;letter-spacing:-.025em}
+h1{font-size:2.65rem!important;line-height:1.12!important}h2{font-size:1.85rem!important}h3{font-size:1.25rem!important}
+p,li,.stMarkdown{color:#5e5055}
+[data-testid="stSidebar"]{background:#f8eef0;border-right:1px solid #efdee2}
+[data-testid="stSidebar"] [data-testid="stMarkdown"] h2{font-family:'Playfair Display',serif!important;font-size:2rem!important;color:#8f5368!important}
+[data-testid="stSidebar"] .stRadio label{font-weight:600;color:#624b54}
+[data-testid="stSidebar"] [role="radiogroup"]{gap:.28rem}
+[data-testid="stSidebar"] [role="radiogroup"] label{padding:.45rem .6rem;border-radius:12px}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover{background:#f1dfe4}
+.hero{position:relative;overflow:hidden;padding:3.2rem 3.2rem 3rem;border-radius:30px;background:radial-gradient(circle at 88% 18%,rgba(255,255,255,.8),transparent 25%),linear-gradient(115deg,#f5e2e7 0%,#fbf0ed 52%,#f5eee7 100%);border:1px solid #f0dfe3;margin-bottom:1.5rem;box-shadow:0 18px 45px rgba(137,83,101,.08)}
+.hero:after{content:'J';position:absolute;right:5%;top:-55px;font-family:'Playfair Display',serif;font-size:23rem;line-height:1;color:rgba(177,112,133,.08);pointer-events:none}
+.eyebrow{letter-spacing:.19em;text-transform:uppercase;font-size:.72rem;color:#995c70;font-weight:700}
+.hero h1{font-family:'Playfair Display',serif!important;font-size:clamp(2.8rem,5vw,4.5rem)!important;line-height:1.02!important;color:#573b46!important;margin:.8rem 0 1rem;max-width:760px}
+.hero p{font-size:1.05rem;line-height:1.75;color:#6b555e;max-width:660px}
+.hero-note{display:inline-block;margin-top:1rem;padding:.55rem .9rem;border:1px solid rgba(160,100,120,.22);border-radius:999px;background:rgba(255,255,255,.55);color:#87566a;font-size:.82rem;font-weight:600}
+.section-kicker{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#a16b7c;font-weight:700;margin-bottom:.25rem}
+.feature-card{height:100%;padding:1.2rem 1.25rem;border:1px solid var(--line);border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(87,59,70,.045)}
+.feature-icon{width:42px;height:42px;border-radius:14px;background:#f8e9ed;display:flex;align-items:center;justify-content:center;font-size:1.25rem;margin-bottom:.8rem}
+.feature-card h3{font-family:'Playfair Display',serif;font-size:1.2rem;color:#563c46;margin:.2rem 0 .45rem}
+.feature-card p{font-size:.9rem;line-height:1.6;color:#7a6870;margin:0}
+.brand-chip{display:inline-block;padding:.48rem .8rem;margin:.2rem;border-radius:999px;background:#f8edf0;border:1px solid #f0dfe4;color:#815367;font-size:.82rem;font-weight:600}
+.pill{display:inline-block;background:#f8e9ed;color:#87566a;padding:5px 10px;border-radius:999px;font-size:.76rem;margin:2px}
+.small-muted{color:var(--muted);font-size:.84rem}
+div[data-testid="stMetric"]{background:#fff;border:1px solid var(--line);padding:16px 18px;border-radius:18px;box-shadow:0 6px 18px rgba(87,59,70,.04)}
+div[data-testid="stMetric"] label{color:#90717d!important;font-weight:600}
+div[data-testid="stMetric"] [data-testid="stMetricValue"]{color:#694657!important;font-family:'Playfair Display',serif}
+.stButton>button,.stFormSubmitButton>button{border-radius:999px;border:1px solid #d9a6b5;background:#bd7e93;color:white;font-weight:700;padding:.55rem 1.15rem;transition:all .2s ease}
+.stButton>button:hover,.stFormSubmitButton>button:hover{background:#a9687e;border-color:#a9687e;color:white;transform:translateY(-1px)}
+.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"]>div,.stMultiSelect div[data-baseweb="select"]>div{border-radius:12px!important;border-color:#ead9de!important}
+[data-testid="stExpander"]{border:1px solid var(--line);border-radius:14px;background:#fff}
+hr{border-color:#efdee2!important}
+@media(max-width:768px){.block-container{padding:1rem 1rem 3rem}.hero{padding:2rem 1.35rem;border-radius:22px}.hero h1{font-size:2.65rem!important}.hero:after{font-size:13rem;right:-2%;top:12%}h1{font-size:2.1rem!important}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -2026,22 +2051,32 @@ def score_product(p, skin_type, concerns, sensitivity, budget):
     return score, matched
 
 def show_product_card(p, matched=None):
+    """Premium editorial product card; never invents missing price or imagery."""
+    product = str(p.get("product", "Product"))
+    brand = str(p.get("brand", "Malaysian brand"))
+    category = str(p.get("category", "Skincare"))
+    ingredients = str(p.get("ingredients", "Not provided in the catalogue"))
+    skin_type = str(p.get("skin_type", "Not specified"))
     with st.container(border=True):
-        a,b=st.columns([4,1])
-        a.markdown(f"**{p['product']}**")
-        a.caption(f"{p['brand']} · {p['category']}")
-        if matched:
-            a.markdown(" ".join(f'<span class="pill">{c}</span>' for c in matched),unsafe_allow_html=True)
-        st.write("**Key ingredient information**")
-        st.write(p["ingredients"])
-        st.write("**Catalogue skin-type guidance**")
-        st.write(p["skin_type"])
-        funcs=infer_ingredient_function(p["ingredients"])
-        if funcs:
-            with st.expander("Understand the ingredients"):
-                for f in funcs: st.write("• "+f)
+        left, right = st.columns([5, 1])
+        with left:
+            st.markdown(f'<div class="section-kicker">{brand}</div><h3 style="margin:.1rem 0 .35rem">{product}</h3><span class="pill">{category}</span>', unsafe_allow_html=True)
+            if matched:
+                st.markdown(" ".join(f'<span class="pill">{c}</span>' for c in matched), unsafe_allow_html=True)
+        with right:
+            st.markdown('<div style="text-align:right;font-size:1.8rem">✿</div><div style="text-align:right;color:#9a7884;font-size:.72rem">JELITA PICK</div>', unsafe_allow_html=True)
+        st.divider()
+        st.markdown("**Ingredient information**")
+        if "not provided" in ingredients.lower():
+            st.caption("Ingredient list has not been provided in the current catalogue.")
         else:
-            st.caption("Ingredient functions are not inferred because the catalogue does not identify a recognised key ingredient here.")
+            st.write(ingredients)
+        st.caption(f"Skin-type guidance: {skin_type}")
+        funcs = infer_ingredient_function(ingredients)
+        if funcs:
+            with st.expander("Explore ingredient functions"):
+                for f in funcs:
+                    st.write("• " + f)
 
 def get_openai_api_key():
     """Read the API key from Streamlit secrets first, then environment."""
@@ -2095,41 +2130,48 @@ Be cautious. If the image is unclear, say so rather than guessing. Never label t
 
 
 # -------------------- JELITA ADVANCED FEATURES --------------------
-def init_progress_db():
-    """Initialise per-visitor progress storage in Streamlit session state.
+DB_PATH = Path(__file__).with_name("jelita_progress.db")
 
-    This avoids putting one visitor's skin notes/photos into a shared server-side
-    SQLite database. Records are temporary and may disappear when the session ends.
-    """
-    if "jelita_progress_records" not in st.session_state:
-        st.session_state["jelita_progress_records"] = []
+def init_progress_db():
+    """Create a small local SQLite database for prototype progress records."""
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS progress (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                record_date TEXT NOT NULL,
+                blemishes INTEGER,
+                redness INTEGER,
+                oiliness INTEGER,
+                dryness INTEGER,
+                dark_spots INTEGER,
+                texture INTEGER,
+                routine_notes TEXT,
+                general_notes TEXT,
+                photo BLOB
+            )
+        """)
+        conn.commit()
 
 def save_progress_record(record_date, ratings, routine_notes, general_notes, photo_bytes=None):
-    init_progress_db()
-    record = {
-        "record_date": str(record_date),
-        "blemishes": ratings["Blemishes"],
-        "redness": ratings["Redness"],
-        "oiliness": ratings["Oiliness"],
-        "dryness": ratings["Dryness"],
-        "dark_spots": ratings["Dark spots"],
-        "texture": ratings["Texture"],
-        "routine_notes": routine_notes,
-        "general_notes": general_notes,
-        "photo": photo_bytes,
-    }
-    st.session_state["jelita_progress_records"].append(record)
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("""
+            INSERT INTO progress
+            (record_date, blemishes, redness, oiliness, dryness, dark_spots, texture,
+             routine_notes, general_notes, photo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            str(record_date), ratings["Blemishes"], ratings["Redness"],
+            ratings["Oiliness"], ratings["Dryness"], ratings["Dark spots"],
+            ratings["Texture"], routine_notes, general_notes, photo_bytes
+        ))
+        conn.commit()
 
 def load_progress_records():
-    init_progress_db()
-    visible_fields = [
-        "record_date", "blemishes", "redness", "oiliness", "dryness",
-        "dark_spots", "texture", "routine_notes", "general_notes"
-    ]
-    records = st.session_state["jelita_progress_records"]
-    return pd.DataFrame([{k: r.get(k) for k in visible_fields} for r in records], columns=visible_fields).sort_values(
-        "record_date", ascending=False, ignore_index=True
-    ) if records else pd.DataFrame(columns=visible_fields)
+    with sqlite3.connect(DB_PATH) as conn:
+        return pd.read_sql_query(
+            "SELECT id, record_date, blemishes, redness, oiliness, dryness, dark_spots, texture, routine_notes, general_notes FROM progress ORDER BY record_date DESC, id DESC",
+            conn
+        )
 
 def get_product_role(product):
     """Map catalogue category text to a routine step without guessing ingredients."""
@@ -2214,43 +2256,50 @@ def safe_chat_answer(question, profile=None):
 # ------------------ END ADVANCED FEATURE HELPERS ------------------
 
 
-# Sidebar navigation
-st.sidebar.markdown("## 🌿 JELITA")
-st.sidebar.caption("Discover Malaysian local skincare")
+# ------------------ JELITA 2.0 NAVIGATION ------------------
+st.sidebar.markdown("## JELITA")
+st.sidebar.caption("YOUR SKIN, YOUR GLOW")
+st.sidebar.markdown("<div style='height:1px;background:#ead7dd;margin:.7rem 0 1rem'></div>", unsafe_allow_html=True)
 page=st.sidebar.radio("Explore",["Home","Product Directory","Ingredient Explorer","AI Skin Analysis","Skincare Routine","Product Comparison","Skin Progress Tracker","JELITA AI Assistant","Sunscreen Reminder"],label_visibility="collapsed")
-st.sidebar.divider()
-st.sidebar.caption(f"{len(PRODUCTS)} catalogue entries · Malaysian brands only")
+st.sidebar.markdown("<div style='height:1px;background:#ead7dd;margin:1rem 0'></div>", unsafe_allow_html=True)
+st.sidebar.caption(f"{len(PRODUCTS)} catalogue entries · Malaysian brands")
+st.sidebar.caption("A discovery space for local skincare.")
 
 if page=="Home":
+    brands = sorted(set(p["brand"] for p in PRODUCTS))
     st.markdown("""
     <div class="hero">
-      <div class="eyebrow">Malaysian skincare, made easier</div>
-      <h1>Find your skin match.</h1>
-      <p>Explore local skincare products, understand their ingredient information and build a routine guided by your skin concerns.</p>
+      <div class="eyebrow">A more thoughtful way to discover skincare</div>
+      <h1>Your skin deserves the right care.</h1>
+      <p>Discover Malaysian skincare, understand what goes into your products, and build a routine around your skin concerns — all in one place.</p>
+      <span class="hero-note">✦ Made for the Malaysian skincare community</span>
     </div>
-    """,unsafe_allow_html=True)
-    c1,c2,c3=st.columns(3)
-    c1.metric("Catalogue entries",len(PRODUCTS))
-    c2.metric("Local brands",len(set(p["brand"] for p in PRODUCTS)))
-    c3.metric("Website sections","9")
-    st.subheader("Explore JELITA")
-    x,y,z=st.columns(3)
-    with x:
-        st.markdown("### 🧴 Product directory")
-        st.write("Search local products by brand, category, skin type or ingredient.")
-    with y:
-        st.markdown("### 🔬 Skin analysis test")
-        st.write("Combine an optional AI selfie review with a questionnaire and Malaysian product matching.")
-    with z:
-        st.markdown("### ☀️ Sunscreen reminder")
-        st.write("Set a reapplication interval and receive a browser reminder while the page remains open.")
-    st.info("The prototype now supports an optional AI photo review plus a questionnaire. Photo analysis requires your consent and an OpenAI API key.")
-    st.subheader("Brands in this catalogue")
-    st.write(" · ".join(sorted(set(p["brand"] for p in PRODUCTS))))
+    """, unsafe_allow_html=True)
+    st.markdown('<div class="section-kicker">Explore with confidence</div>', unsafe_allow_html=True)
+    m1,m2,m3=st.columns(3)
+    m1.metric("Products in catalogue",len(PRODUCTS))
+    m2.metric("Malaysian brands",len(brands))
+    m3.metric("Ways to explore",9)
+    st.markdown("### Find your way around JELITA")
+    f1,f2,f3=st.columns(3)
+    with f1:
+        st.markdown('<div class="feature-card"><div class="feature-icon">✿</div><h3>Discover local skincare</h3><p>Browse Malaysian brands and explore products by category, skin guidance and ingredient information.</p></div>',unsafe_allow_html=True)
+    with f2:
+        st.markdown('<div class="feature-card"><div class="feature-icon">⌕</div><h3>Understand ingredients</h3><p>Explore common skincare ingredients and find catalogue products that mention them.</p></div>',unsafe_allow_html=True)
+    with f3:
+        st.markdown('<div class="feature-card"><div class="feature-icon">✧</div><h3>Build your routine</h3><p>Use the skin questionnaire and catalogue-based tools to organise a simple AM and PM routine.</p></div>',unsafe_allow_html=True)
+    st.markdown("### Meet the Malaysian brands")
+    st.markdown(" ".join(f'<span class="brand-chip">{b}</span>' for b in brands),unsafe_allow_html=True)
+    st.markdown("### Start exploring")
+    a,b=st.columns(2)
+    with a:
+        st.info("**New to JELITA?** Start with the Product Directory to discover local cleansers, toners, serums, moisturisers and sunscreens.")
+    with b:
+        st.warning("**A note on accuracy:** Prices and complete ingredient lists are shown only when verified data is available. Skin tools provide educational guidance, not medical diagnosis.")
 
 elif page=="Product Directory":
-    st.title("Local skincare directory")
-    st.caption("Search the catalogue of Malaysian skincare brands and products.")
+    st.title("Discover Malaysian skincare")
+    st.caption("Explore local brands, compare product information and find options that match your interests.")
     df=product_frame()
     a,b,c=st.columns(3)
     query=a.text_input("Search product, brand or ingredient")
@@ -2275,7 +2324,7 @@ elif page=="Product Directory":
         show_product_card(r.to_dict())
 
 elif page=="Ingredient Explorer":
-    st.title("Ingredient explorer")
+    st.title("The ingredient edit")
     st.write("Search an ingredient to see which catalogue products mention it and what its general cosmetic role may be.")
     df=product_frame()
     all_text=" ".join(df.ingredients.tolist()).lower()
@@ -2385,7 +2434,7 @@ elif page=="AI Skin Analysis":
 
 
 elif page=="Skincare Routine":
-    st.title("✨ Personalised skincare routine")
+    st.title("Your skincare ritual")
     st.write("Generate a simple AM and PM routine using products in the JELITA Malaysian skincare catalogue.")
     profile = st.session_state.get("skin_result")
     if not profile:
@@ -2443,7 +2492,7 @@ elif page=="Skincare Routine":
         st.caption("The routine generator does not infer missing ingredients or guarantee that products can be layered together. Check the complete product label before use.")
 
 elif page=="Product Comparison":
-    st.title("⚖️ Product comparison")
+    st.title("Compare your favourites")
     st.write("Compare 2–4 products using information available in the JELITA catalogue.")
     df_compare = product_frame().copy()
     labels = [f"{row['product']} — {row['brand']}" for _, row in df_compare.iterrows()]
@@ -2491,7 +2540,7 @@ elif page=="Product Comparison":
         st.caption("This comparison reports catalogue data only. It does not rank product efficacy or determine which product is universally best.")
 
 elif page=="Skin Progress Tracker":
-    st.title("📈 Skin progress tracker")
+    st.title("Your skin journal")
     st.write("Record your own observations over time. This tool does not diagnose or medically assess your skin.")
     init_progress_db()
     with st.form("progress_entry_form"):
@@ -2513,7 +2562,7 @@ elif page=="Skin Progress Tracker":
             st.error("Photo is larger than 5 MB. Please upload a smaller image.")
         else:
             save_progress_record(record_date, ratings, routine_notes, general_notes, photo_bytes)
-            st.success("Progress record saved for this browser session.")
+            st.success("Progress record saved to the local SQLite database.")
             st.rerun()
     records = load_progress_records()
     if not records.empty:
@@ -2522,18 +2571,20 @@ elif page=="Skin Progress Tracker":
         chart_data = records.sort_values("record_date").set_index("record_date")[["blemishes", "redness", "oiliness", "dryness", "dark_spots", "texture"]]
         st.line_chart(chart_data)
         st.caption("Charts show only the scores you entered. A lower or higher score is not a medical conclusion.")
-        with st.expander("Clear progress records"):
-            st.warning("This clears the progress records held in your current browser session.")
+        with st.expander("Delete all local progress records"):
+            st.warning("This permanently deletes all progress records stored in this local prototype database.")
             if st.button("Delete all records", type="secondary"):
-                st.session_state["jelita_progress_records"] = []
-                st.success("Progress records cleared from this session.")
+                with sqlite3.connect(DB_PATH) as conn:
+                    conn.execute("DELETE FROM progress")
+                    conn.commit()
+                st.success("Local progress records deleted.")
                 st.rerun()
     else:
         st.info("No progress records yet. Add your first entry above.")
-    st.info("Privacy note: progress entries and optional photos are held temporarily in this visitor session; they are not saved to a permanent account or shared database. They may be lost when the session ends. Do not upload sensitive or identifying photos.")
+    st.warning("Privacy note: records and optional photos are stored in a local SQLite file beside this Python script. This is suitable only for a local prototype, not a secure multi-user production service. Do not use a shared computer for sensitive records.")
 
 elif page=="JELITA AI Assistant":
-    st.title("💬 JELITA AI Assistant")
+    st.title("Talk skincare with JELITA")
     st.write("Ask about ingredients, products in the JELITA catalogue, or how to organise a simple routine.")
     st.info("Product-specific answers are restricted to the catalogue. The assistant is educational and cannot diagnose skin conditions.")
     if "jelita_chat" not in st.session_state:
@@ -2565,7 +2616,7 @@ elif page=="JELITA AI Assistant":
 
 
 elif page=="Sunscreen Reminder":
-    st.title("☀️ Sunscreen reapplication reminder")
+    st.title("A little sunscreen reminder")
     st.write("Set a reminder interval for reapplying sunscreen during outdoor exposure.")
     st.info("General guidance: reapply sunscreen about every 2 hours when outdoors, and after swimming, sweating heavily or towel-drying. Follow the product label.")
     interval=st.select_slider("Remind me every",options=[60,90,120,150,180],value=120,format_func=lambda x:f"{x} minutes")
@@ -2604,4 +2655,4 @@ elif page=="Sunscreen Reminder":
     st.write("- Use shade, clothing and a hat as additional sun protection.")
 
 st.sidebar.divider()
-st.sidebar.caption("JELITA · Prototype for educational use")
+st.sidebar.caption("JELITA · Your Skin, Your Glow")
