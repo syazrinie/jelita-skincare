@@ -2434,7 +2434,7 @@ m1,m2,m3=st.columns(3)
 m1.metric("Products in catalogue",len(PRODUCTS))
 m2.metric("Malaysian brands",len(brands))
 m3.metric("Ways to explore",9)
-        st.markdown("### Find your way around JELITA")
+st.markdown("### Find your way around JELITA")
         f1, f2, f3 = st.columns(3)
 
         with f1:
