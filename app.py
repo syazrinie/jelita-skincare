@@ -2429,7 +2429,7 @@ with image_col:
     )
 
 st.caption("JELITA visual moodboard · illustrative skincare styling")
-    st.markdown('<div class="section-kicker">Explore with confidence</div>', unsafe_allow_html=True)
+st.markdown('<div class="section-kicker">Explore with confidence</div>', unsafe_allow_html=True)
     m1,m2,m3=st.columns(3)
     m1.metric("Products in catalogue",len(PRODUCTS))
     m2.metric("Malaysian brands",len(brands))
