@@ -2528,7 +2528,7 @@ elif page=="Ingredient Explorer":
         st.title("The ingredient edit")
         st.write("Search an ingredient to see which catalogue products mention it and what its general cosmetic role may be.")
     with visual_col:
-        st.image(str(Path(__file__).parent / "assets" / "ingredient_editorial.png"), use_container_width=True)
+        
         st.caption("Ingredient-inspired visual · not a product formulation or ingredient identification")
     df=product_frame()
     all_text=" ".join(df.ingredients.tolist()).lower()
