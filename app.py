@@ -2411,15 +2411,15 @@ st.sidebar.caption("A discovery space for local skincare.")
 if page=="Home":
     brands = sorted(set(p["brand"] for p in PRODUCTS))
     hero_col, image_col = st.columns([1.08, 0.92], gap="large", vertical_alignment="center")
-    with hero_col:
-        st.markdown("""
-        <div class="hero">
-          <div class="eyebrow">A more thoughtful way to discover skincare</div>
-          <h1>Your skin deserves the right care.</h1>
-          <p>Discover Malaysian skincare, understand what goes into your products, and build a routine around your skin concerns — all in one place.</p>
-          <span class="hero-note">✦ Made for the Malaysian skincare community</span>
-        </div>
-        """, unsafe_allow_html=True)
+           with hero_col:
+            st.markdown("""
+            <div class="hero">
+                <div class="eyebrow">A more thoughtful way to discover skincare</div>
+                <h1>Your skin deserves the right care.</h1>
+                <p>Discover Malaysian skincare, understand what goes into your products, and build a routine around your skin concerns.</p>
+                <span class="hero-note">✦ Made for the Malaysian skincare community</span>
+            </div>
+            """, unsafe_allow_html=True)
            with image_col:
             st.image(
                 str(Path(__file__).parent / "assets" / "ChatGPT Image Nov 29, 2026, 06_49_34 PM.jpg"),
